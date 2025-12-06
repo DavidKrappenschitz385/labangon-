@@ -1,40 +1,7 @@
 <?php
 require_once '../config/database.php';
+require_once '../includes/LeagueManager.php';
 requireLogin();
-
-// Function to generate round-robin matches using the circle method
-function generateRoundRobin($teams) {
-    $matches = [];
-    if (count($teams) % 2 != 0) {
-        $teams[] = ['id' => null, 'name' => 'BYE'];
-    }
-
-    $num_teams = count($teams);
-    $num_rounds = $num_teams - 1;
-    $matches_per_round = $num_teams / 2;
-
-    for ($round = 0; $round < $num_rounds; $round++) {
-        for ($match_num = 0; $match_num < $matches_per_round; $match_num++) {
-            $home_team = $teams[$match_num];
-            $away_team = $teams[$num_teams - 1 - $match_num];
-
-            if ($home_team['id'] !== null && $away_team['id'] !== null) {
-                $matches[] = [
-                    'round' => $round + 1,
-                    'match_num' => $match_num + 1,
-                    'teamA' => $home_team,
-                    'teamB' => $away_team,
-                ];
-            }
-        }
-
-        // Rotate teams
-        $last_team = array_pop($teams);
-        array_splice($teams, 1, 0, [$last_team]);
-    }
-
-    return $matches;
-}
 
 $league_id = $_GET['id'] ?? null;
 if (!$league_id) {
@@ -80,8 +47,9 @@ if ($check_stmt->fetchColumn() > 0) {
     redirect('view_league.php?id=' . $league_id);
 }
 
-// Generate the matches
-$generated_matches = generateRoundRobin($teams);
+// Use LeagueManager to generate matches
+$leagueManager = new LeagueManager();
+$generated_matches = $leagueManager->generateRoundRobin($teams);
 
 // Save the matches to the database
 try {
